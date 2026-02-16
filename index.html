@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Simulador Avanzado de Equilibrio de Mercado</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@1.4.0"></script>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+
+<style>
+
+body {
+margin: 0;
+font-family: 'Poppins', sans-serif;
+background: linear-gradient(135deg, #141E30, #243B55);
+color: white;
+}
+
+.container { padding: 30px; }
+
+header { text-align: center; margin-bottom: 30px; }
+
+.dashboard {
+display: grid;
+grid-template-columns: 260px 1fr 260px;
+gap: 20px;
+}
+
+.panel, .results {
+background: rgba(255,255,255,0.08);
+padding: 20px;
+border-radius: 15px;
+backdrop-filter: blur(8px);
+}
+
+label { display: block; margin-bottom: 15px; }
+
+input[type="range"] { width: 100%; }
+
+button {
+width: 100%;
+padding: 10px;
+background: #00c6ff;
+border: none;
+border-radius: 10px;
+color: white;
+font-weight: bold;
+cursor: pointer;
+margin-top: 10px;
+}
+
+.chart-container {
+background: white;
+padding: 20px;
+border-radius: 15px;
+}
+
+.card {
+background: rgba(255,255,255,0.12);
+padding: 12px;
+margin-bottom: 12px;
+border-radius: 10px;
+text-align: center;
+}
+
+.card h3 { margin: 0; font-size: 14px; }
+.card p { font-size: 18px; font-weight: bold; }
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+<h1>Simulador Avanzado de Equilibrio de Mercado</h1>
+<p>Modelo interactivo con análisis de bienestar económico</p>
+</header>
+
+<div class="dashboard">
+
+<div class="panel">
+<h2>Controles</h2>
+
+<label>Ingreso (Demanda)
+<input type="range" id="aSlider" min="50" max="200" value="120">
+</label>
+
+<label>Costos (Oferta)
+<input type="range" id="cSlider" min="10" max="150" value="40">
+</label>
+
+<label>Impuesto
+<input type="range" id="tSlider" min="0" max="50" value="0">
+</label>
+
+<button onclick="simulateCrisis()">Simular Crisis</button>
+
+</div>
+
+<div class="chart-container">
+<canvas id="marketChart"></canvas>
+</div>
+
+<div class="results">
+<div class="card"><h3>Precio Equilibrio</h3><p id="price"></p></div>
+<div class="card"><h3>Cantidad Equilibrio</h3><p id="quantity"></p></div>
+<div class="card"><h3>Excedente Consumidor</h3><p id="consumerSurplus"></p></div>
+<div class="card"><h3>Excedente Productor</h3><p id="producerSurplus"></p></div>
+<div class="card"><h3>Pérdida Eficiencia</h3><p id="dwl"></p></div>
+</div>
+
+</div>
+</div>
+
+<script>
+
+const ctx = document.getElementById('marketChart').getContext('2d');
+
+let b = 2;
+let d = 3;
+
+let chart = new Chart(ctx, {
+type: 'line',
+data: {
+datasets: [
+{
+label: 'Demanda',
+data: [],
+borderColor: '#007bff',
+borderWidth: 3,
+fill: false
+},
+{
+label: 'Oferta',
+data: [],
+borderColor: '#ff4d4d',
+borderWidth: 3,
+fill: false
+}
+]
+},
+options: {
+responsive: true,
+plugins: {
+annotation: {
+annotations: {}
+}
+},
+scales: {
+x: { type: 'linear', title: { display: true, text: 'Cantidad' }},
+y: { title: { display: true, text: 'Precio' }}
+}
+}
+});
+
+function updateMarket() {
+
+let a = parseInt(document.getElementById('aSlider').value);
+let c = parseInt(document.getElementById('cSlider').value);
+let t = parseInt(document.getElementById('tSlider').value);
+
+let demandData = [];
+let supplyData = [];
+
+for (let Q = 0; Q <= 200; Q++) {
+let Pd = (a - Q)/b;
+let Ps = (Q - c)/d;
+demandData.push({x: Q, y: Pd});
+supplyData.push({x: Q, y: Ps});
+}
+
+let equilibriumPrice = (a - c)/(b + d);
+let equilibriumQuantity = a - b * equilibriumPrice;
+
+let consumerSurplus = 0.5 * equilibriumQuantity * (a/b - equilibriumPrice);
+let producerSurplus = 0.5 * equilibriumQuantity * (equilibriumPrice - (-c/d));
+let deadweightLoss = 0.5 * t * t;
+
+document.getElementById("price").innerText = equilibriumPrice.toFixed(2);
+document.getElementById("quantity").innerText = equilibriumQuantity.toFixed(2);
+document.getElementById("consumerSurplus").innerText = consumerSurplus.toFixed(2);
+document.getElementById("producerSurplus").innerText = producerSurplus.toFixed(2);
+document.getElementById("dwl").innerText = deadweightLoss.toFixed(2);
+
+chart.data.datasets[0].data = demandData;
+chart.data.datasets[1].data = supplyData;
+
+chart.options.plugins.annotation.annotations = {
+equilibriumPoint: {
+type: 'point',
+xValue: equilibriumQuantity,
+yValue: equilibriumPrice,
+backgroundColor: 'black',
+radius: 6
+}
+};
+
+chart.update();
+}
+
+function simulateCrisis(){
+document.getElementById('aSlider').value = 80;
+document.getElementById('cSlider').value = 100;
+updateMarket();
+}
+
+document.getElementById("aSlider").addEventListener("input", updateMarket);
+document.getElementById("cSlider").addEventListener("input", updateMarket);
+document.getElementById("tSlider").addEventListener("input", updateMarket);
+
+updateMarket();
+
+</script>
+
+</body>
+</html>
